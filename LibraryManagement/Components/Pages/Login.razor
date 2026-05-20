@@ -1,0 +1,160 @@
+﻿@* Components/Pages/Login.razor *@
+@page "/login"
+@using LibraryManagement.Features.Services.Interfaces
+@layout EmptyLayout
+@rendermode InteractiveServer
+@inject IUserService UserService
+@inject AuthStateProvider AuthProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Login — Library Management</PageTitle>
+
+<div class="min-h-screen flex items-center justify-center p-4"
+     style="background:#021A54;">
+
+    <div class="flex w-full rounded-2xl overflow-hidden shadow-2xl"
+         style="max-width:440px;border:1px solid rgba(255,133,187,0.2);">
+
+        <div class="flex flex-col justify-center w-full p-10"
+             style="background:#021A54;">
+
+            <!-- Logo / Icon -->
+            <div class="flex justify-center mb-6">
+                <div class="flex items-center justify-center rounded-full"
+                     style="width:60px;height:60px;background:rgba(255,133,187,0.15);border:1px solid rgba(255,133,187,0.3);">
+                    <svg class="w-7 h-7" fill="#FF85BB" viewBox="0 0 20 20">
+                        <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <h2 class="text-center font-bold mb-1"
+                style="color:#F5F5F5;font-size:1.6rem;letter-spacing:-0.02em;">
+                Welcome back
+            </h2>
+            <p class="text-center text-sm mb-7" style="color:rgba(245,245,245,0.5);">
+                Sign in to your library account
+            </p>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="mb-5 p-3 rounded-xl text-sm"
+                     style="background:rgba(255,133,187,0.1);border:1px solid rgba(255,133,187,0.35);color:#FF85BB;">
+                    @_error
+                </div>
+            }
+
+            <!-- Email -->
+            <div class="mb-4">
+                <label class="block text-xs font-semibold mb-1.5 tracking-wide uppercase"
+                       style="color:rgba(245,245,245,0.5);letter-spacing:0.07em;">Email</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none"
+                          style="color:#FF85BB;">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                            <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                        </svg>
+                    </span>
+                    <input type="email" @bind="_email"
+                           placeholder="you@example.com"
+                           class="w-full text-sm rounded-xl transition-all"
+                           style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,133,187,0.2);padding:11px 12px 11px 38px;outline:none;color:#F5F5F5;caret-color:#FF85BB;"
+                           onfocus="this.style.borderColor='#FF85BB';this.style.background='rgba(255,133,187,0.07)'"
+                           onblur="this.style.borderColor='rgba(255,133,187,0.2)';this.style.background='rgba(255,255,255,0.05)'"
+                           @onkeydown="OnKeyDown" />
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-7">
+                <label class="block text-xs font-semibold mb-1.5 tracking-wide uppercase"
+                       style="color:rgba(245,245,245,0.5);letter-spacing:0.07em;">Password</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none"
+                          style="color:#FF85BB;">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                  d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                                  clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    <input type="password" @bind="_password"
+                           placeholder="Enter your password"
+                           class="w-full text-sm rounded-xl transition-all"
+                           style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,133,187,0.2);padding:11px 12px 11px 38px;outline:none;color:#F5F5F5;caret-color:#FF85BB;"
+                           onfocus="this.style.borderColor='#FF85BB';this.style.background='rgba(255,133,187,0.07)'"
+                           onblur="this.style.borderColor='rgba(255,133,187,0.2)';this.style.background='rgba(255,255,255,0.05)'"
+                           @onkeydown="OnKeyDown" />
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <button @onclick="HandleLogin" disabled="@_loading"
+                    class="w-full py-3 rounded-xl font-bold text-sm transition-all disabled:opacity-50"
+                    style="background:linear-gradient(135deg,#FF85BB,#FFCEE3);color:#021A54;border:none;cursor:pointer;letter-spacing:0.02em;">
+                @if (_loading)
+                {
+                    <span class="flex items-center justify-center gap-2">
+                        <div class="animate-spin rounded-full h-4 w-4 border-b-2"
+                             style="border-color:#021A54;"></div>
+                        Signing in...
+                    </span>
+                }
+                else
+                {
+                    <span>Sign In</span>
+                }
+            </button>
+
+            <!-- Divider -->
+            <div class="flex items-center gap-3 my-5">
+                <div style="flex:1;height:1px;background:rgba(255,133,187,0.15);"></div>
+                <span style="color:rgba(245,245,245,0.3);font-size:12px;">or</span>
+                <div style="flex:1;height:1px;background:rgba(255,133,187,0.15);"></div>
+            </div>
+
+            <p class="text-center text-sm" style="color:rgba(245,245,245,0.5);">
+                Don't have an account?&nbsp;
+                <a href="/register" style="color:#FF85BB;font-weight:600;" class="hover:underline">
+                    Create one
+                </a>
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _email = "";
+    private string _password = "";
+    private string _error = "";
+    private bool _loading = false;
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await HandleLogin();
+    }
+
+    private async Task HandleLogin()
+    {
+        if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrWhiteSpace(_password))
+        {
+            _error = "Please enter your email and password.";
+            return;
+        }
+
+        _loading = true;
+        _error = "";
+
+        try
+        {
+            var user = await UserService.LoginAsync(_email.Trim(), _password);
+            if (user is null) { _error = "Invalid email or password."; return; }
+
+            AuthProvider.SetUser(user.Username, user.Role);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception ex) { _error = "Login failed: " + ex.Message; }
+        finally { _loading = false; StateHasChanged(); }
+    }
+}

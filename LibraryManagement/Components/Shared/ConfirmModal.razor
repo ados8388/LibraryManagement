@@ -1,0 +1,53 @@
+﻿@if (IsVisible) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style="background:rgba(2,26,84,0.82);backdrop-filter:blur(6px);">
+
+        <div class="w-full max-w-sm rounded-2xl p-7 text-center relative overflow-hidden"
+             style="background:#F5F5F5;border:1.5px solid #FFCEE3;box-shadow:0 8px 48px rgba(2,26,84,0.18),0 2px 12px rgba(255,133,187,0.10);">
+
+            <!-- Decorative top accent bar -->
+            <div class="absolute top-0 left-0 right-0 h-1 rounded-t-2xl"
+                 style="background:linear-gradient(90deg,#FF85BB,#FFCEE3,#FF85BB);"></div>
+
+            <!-- Icon circle -->
+            <div class="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-5"
+                 style="background:linear-gradient(135deg,#FFCEE3 60%,#FF85BB 100%);box-shadow:0 4px 18px rgba(255,133,187,0.25);">
+                <svg class="w-7 h-7" fill="none" stroke="#021A54" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"
+                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+
+            <!-- Title -->
+            <h3 class="font-bold text-lg mb-2 tracking-tight"
+                style="color:#021A54;letter-spacing:-0.01em;">@Title</h3>
+
+            <!-- Message -->
+            <p class="text-sm mb-7 leading-relaxed"
+               style="color:#6b7a9a;">@Message</p>
+
+            <!-- Buttons -->
+            <div class="flex gap-3">
+                <button @onclick="OnCancel"
+                        class="flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-all duration-150 hover:bg-pink-50"
+                        style="border-color:#FFCEE3;color:#021A54;background:transparent;">
+                    Cancel
+                </button>
+                <button @onclick="OnConfirm"
+                        class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 hover:opacity-90 hover:shadow-lg"
+                        style="background:linear-gradient(135deg,#FF85BB,#ff5fa3);color:#fff;border:none;box-shadow:0 4px 14px rgba(255,133,187,0.35);">
+                    @ConfirmText
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public string Title { get; set; } = "Confirm Delete";
+    [Parameter] public string Message { get; set; } = "This action cannot be undone.";
+    [Parameter] public string ConfirmText { get; set; } = "Delete";
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

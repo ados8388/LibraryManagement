@@ -1,0 +1,259 @@
+﻿@* Components/Pages/Authors.razor *@
+@page "/authors"
+@using Microsoft.AspNetCore.Authorization
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IAuthorService AuthorService
+
+<PageTitle>Authors — Library Management</PageTitle>
+
+<!-- Toolbar -->
+<div class="flex items-center justify-between mb-5">
+    <p class="text-sm" style="color:rgba(245,245,245,0.45);">Manage book authors</p>
+    <AuthorizeView Roles="Admin" Context="a">
+        <Authorized>
+            <button @onclick="OpenAdd"
+                    class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold hover:opacity-90 transition-all"
+                    style="background:linear-gradient(135deg,#FF85BB,#FFCEE3);color:#021A54;border:none;cursor:pointer;">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Author
+            </button>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+<!-- Search -->
+<div class="relative mb-5" style="max-width:300px;">
+    <span class="absolute inset-y-0 left-3 flex items-center pointer-events-none" style="color:#FF85BB;">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0" />
+        </svg>
+    </span>
+    <input type="text" value="@_search"
+           @oninput="e => { _search = e.Value?.ToString() ?? string.Empty; Filter(); }"
+           placeholder="Search authors..."
+           class="w-full text-sm rounded-xl"
+           style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,133,187,0.18);padding:9px 12px 9px 32px;outline:none;color:#F5F5F5;" />
+</div>
+
+<!-- Table -->
+<div class="rounded-2xl overflow-hidden" style="background:#010E33;border:1px solid rgba(255,133,187,0.12);">
+    @if (_loading)
+    {
+        <div class="flex justify-center py-16">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2" style="border-color:#FF85BB;"></div>
+        </div>
+    }
+    else
+    {
+        <table class="w-full text-xs">
+            <thead>
+                <tr style="background:rgba(255,133,187,0.06);">
+                    <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">#</th>
+                    <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">Full Name</th>
+                    <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">Nationality</th>
+                    <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">Biography</th>
+                    <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">Status</th>
+                    <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">Added</th>
+                    <AuthorizeView Roles="Admin" Context="h">
+                        <Authorized>
+                            <th class="text-left px-4 py-3 font-bold uppercase tracking-wider" style="color:rgba(255,133,187,0.7);">Actions</th>
+                        </Authorized>
+                    </AuthorizeView>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!_filtered.Any())
+                {
+                    <tr><td colspan="7" class="px-5 py-12 text-center" style="color:rgba(245,245,245,0.25);">No authors found.</td></tr>
+                }
+                else
+                {
+                    int i = 1;
+                    @foreach (var auth in _filtered)
+                    {
+                        <tr class="border-t transition-colors hover:bg-white/[0.02]" style="border-color:rgba(255,133,187,0.08);">
+                            <td class="px-4 py-3" style="color:rgba(245,245,245,0.25);">@(i++)</td>
+                            <td class="px-4 py-3 font-semibold" style="color:#F5F5F5;">@auth.FullName</td>
+                            <td class="px-4 py-3" style="color:rgba(245,245,245,0.55);">@(auth.Nationality ?? "—")</td>
+                            <td class="px-4 py-3" style="color:rgba(245,245,245,0.55);max-width:200px;">
+                                <span class="truncate block" style="max-width:180px;">
+                                    @(auth.Biography != null && auth.Biography.Length > 60
+                                        ? auth.Biography[..60] + "..."
+                                        : auth.Biography ?? "—")
+                                </span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded-full font-semibold"
+                                      style="@(auth.IsActive ? "background:rgba(255,206,227,0.12);color:#FFCEE3;" : "background:rgba(248,113,113,0.12);color:#f87171;")">
+                                    @(auth.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="px-4 py-3" style="color:rgba(245,245,245,0.35);">@auth.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <AuthorizeView Roles="Admin" Context="r">
+                                <Authorized>
+                                    <td class="px-4 py-3">
+                                        <div class="flex gap-2">
+                                            <button @onclick="() => OpenEdit(auth)"
+                                                    class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all hover:opacity-80"
+                                                    style="border-color:rgba(255,133,187,0.4);color:#FF85BB;background:rgba(255,133,187,0.07);cursor:pointer;">
+                                                Edit
+                                            </button>
+                                            <button @onclick="() => AskDelete(auth.Id, auth.FullName)"
+                                                    class="px-2 py-1 rounded-lg text-xs font-semibold border transition-all hover:opacity-80"
+                                                    style="border-color:rgba(248,113,113,0.4);color:#f87171;background:rgba(248,113,113,0.07);cursor:pointer;">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </Authorized>
+                            </AuthorizeView>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        <div class="px-4 py-2 border-t text-xs" style="border-color:rgba(255,133,187,0.08);color:rgba(245,245,245,0.25);">
+            @_filtered.Count of @_all.Count authors
+        </div>
+    }
+</div>
+
+<!-- Modal -->
+@if (_showModal)
+{
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.8);">
+        <div class="w-full rounded-2xl shadow-2xl overflow-y-auto"
+             style="max-width:460px;max-height:90vh;background:#010E33;border:1px solid rgba(255,133,187,0.2);">
+            <div class="flex items-center justify-between px-5 py-4 border-b" style="border-color:rgba(255,133,187,0.1);">
+                <h3 class="font-bold text-sm" style="color:#F5F5F5;">@(_isEditing ? "Edit Author" : "Add Author")</h3>
+                <button @onclick="CloseModal" style="color:rgba(245,245,245,0.4);background:none;border:none;cursor:pointer;font-size:18px;line-height:1;">✕</button>
+            </div>
+            <EditForm Model="_form" OnValidSubmit="Save" class="p-5">
+                <DataAnnotationsValidator />
+                @if (!string.IsNullOrEmpty(_err))
+                {
+                    <div class="mb-4 p-3 rounded-xl text-xs" style="background:rgba(255,133,187,0.1);border:1px solid rgba(255,133,187,0.3);color:#FF85BB;">@_err</div>
+                }
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase tracking-wide" style="color:rgba(245,245,245,0.45);letter-spacing:0.07em;">First Name *</label>
+                        <InputText @bind-Value="_form.FirstName" placeholder="First name"
+                                   class="w-full text-sm rounded-xl"
+                                   style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,133,187,0.18);padding:9px 10px;outline:none;color:#F5F5F5;" />
+                        <ValidationMessage For="@(() => _form.FirstName)" class="text-xs mt-1" style="color:#FF85BB;" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 uppercase tracking-wide" style="color:rgba(245,245,245,0.45);letter-spacing:0.07em;">Last Name *</label>
+                        <InputText @bind-Value="_form.LastName" placeholder="Last name"
+                                   class="w-full text-sm rounded-xl"
+                                   style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,133,187,0.18);padding:9px 10px;outline:none;color:#F5F5F5;" />
+                        <ValidationMessage For="@(() => _form.LastName)" class="text-xs mt-1" style="color:#FF85BB;" />
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold mb-1.5 uppercase tracking-wide" style="color:rgba(245,245,245,0.45);letter-spacing:0.07em;">Nationality</label>
+                        <InputText @bind-Value="_form.Nationality" placeholder="e.g. Filipino, American"
+                                   class="w-full text-sm rounded-xl"
+                                   style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,133,187,0.18);padding:9px 10px;outline:none;color:#F5F5F5;" />
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold mb-1.5 uppercase tracking-wide" style="color:rgba(245,245,245,0.45);letter-spacing:0.07em;">Biography</label>
+                        <InputTextArea @bind-Value="_form.Biography" rows="4" placeholder="Brief biography"
+                                       class="w-full text-sm rounded-xl resize-none"
+                                       style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,133,187,0.18);padding:9px 10px;outline:none;color:#F5F5F5;" />
+                    </div>
+                    <div class="col-span-2 flex items-center gap-2">
+                        <InputCheckbox @bind-Value="_form.IsActive" class="w-4 h-4" />
+                        <label class="text-xs" style="color:rgba(245,245,245,0.45);">Active</label>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-5">
+                    <button type="button" @onclick="CloseModal"
+                            class="flex-1 py-2.5 rounded-xl text-xs font-semibold"
+                            style="border:1px solid rgba(255,133,187,0.18);color:rgba(245,245,245,0.5);background:transparent;cursor:pointer;">
+                        Cancel
+                    </button>
+                    <button type="submit" disabled="@_saving"
+                            class="flex-1 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50 hover:opacity-90"
+                            style="background:linear-gradient(135deg,#FF85BB,#FFCEE3);color:#021A54;border:none;cursor:pointer;">
+                        @(_saving ? "Saving..." : (_isEditing ? "Update" : "Add Author"))
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<ConfirmModal IsVisible="_showDelete"
+              Title="Delete Author"
+              Message="@($"Delete \"{_deleteName}\"? Books by this author may be affected.")"
+              OnConfirm="ConfirmDelete"
+              OnCancel="@(() => _showDelete = false)" />
+
+@code {
+    private List<Author> _all = new(), _filtered = new();
+    private bool _loading = true, _showModal = false, _isEditing = false,
+                 _saving = false, _showDelete = false;
+    private int _editId, _deleteId;
+    private string _deleteName = "", _search = "", _err = "";
+    private AuthorForm _form = new();
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load()
+    {
+        _loading = true;
+        try { _all = await AuthorService.GetAllAsync(); Filter(); }
+        finally { _loading = false; }
+    }
+
+    private void Filter() =>
+        _filtered = _all.Where(a =>
+            string.IsNullOrEmpty(_search) ||
+            a.FirstName.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+            a.LastName.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+            (a.Nationality?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
+        .ToList();
+
+    private void OpenAdd() { _form = new AuthorForm { IsActive = true }; _isEditing = false; _err = ""; _showModal = true; }
+    private void OpenEdit(Author a) { _editId = a.Id; _form = new AuthorForm { FirstName = a.FirstName, LastName = a.LastName, Nationality = a.Nationality, Biography = a.Biography, IsActive = a.IsActive }; _isEditing = true; _err = ""; _showModal = true; }
+    private void CloseModal() { _showModal = false; _err = ""; }
+
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            if (_isEditing)
+            {
+                var e = await AuthorService.GetByIdAsync(_editId);
+                if (e is not null) { e.FirstName = _form.FirstName; e.LastName = _form.LastName; e.Nationality = _form.Nationality; e.Biography = _form.Biography; e.IsActive = _form.IsActive; await AuthorService.UpdateAsync(e); }
+            }
+            else { await AuthorService.AddAsync(new Author { FirstName = _form.FirstName, LastName = _form.LastName, Nationality = _form.Nationality, Biography = _form.Biography, IsActive = _form.IsActive }); }
+            CloseModal(); await Load();
+        }
+        catch (Exception ex) { _err = ex.Message; }
+        finally { _saving = false; }
+    }
+
+    private void AskDelete(int id, string name) { _deleteId = id; _deleteName = name; _showDelete = true; }
+    private async Task ConfirmDelete()
+    {
+        try { await AuthorService.DeleteAsync(_deleteId); await Load(); }
+        catch { }
+        finally { _showDelete = false; }
+    }
+
+    public class AuthorForm
+    {
+        [Required(ErrorMessage = "First name is required")]
+        public string FirstName { get; set; } = "";
+        [Required(ErrorMessage = "Last name is required")]
+        public string LastName { get; set; } = "";
+        public string? Nationality { get; set; }
+        public string? Biography { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+}
